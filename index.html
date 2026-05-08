@@ -1,0 +1,1537 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>강사 일정관리 프로그램</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root{
+      --bg:#f6f8fb;
+      --panel:#ffffff;
+      --text:#172033;
+      --muted:#667085;
+      --line:#e6eaf0;
+      --primary:#2563eb;
+      --primary-dark:#1d4ed8;
+      --green:#16a34a;
+      --amber:#d97706;
+      --red:#dc2626;
+      --gray:#64748b;
+      --purple:#7c3aed;
+      --shadow:0 12px 30px rgba(15,23,42,.08);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      background:linear-gradient(180deg,#eef4ff 0%,var(--bg) 260px);
+      color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR",Arial,sans-serif;
+      line-height:1.45;
+    }
+    button,input,select,textarea{
+      font:inherit;
+    }
+    button{
+      cursor:pointer;
+      border:0;
+      border-radius:12px;
+      padding:10px 14px;
+      background:#eef2ff;
+      color:#1e3a8a;
+      font-weight:700;
+    }
+    button:hover{filter:brightness(.98)}
+    button.primary{background:var(--primary);color:white}
+    button.primary:hover{background:var(--primary-dark)}
+    button.danger{background:#fee2e2;color:#991b1b}
+    button.success{background:#dcfce7;color:#166534}
+    button.ghost{background:transparent;color:var(--muted)}
+    button.small{padding:6px 9px;border-radius:9px;font-size:12px}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    input,select,textarea{
+      width:100%;
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:10px 12px;
+      background:white;
+      color:var(--text);
+      outline:none;
+    }
+    input:focus,select:focus,textarea:focus{border-color:#93c5fd;box-shadow:0 0 0 4px rgba(37,99,235,.12)}
+    label{display:block;font-size:13px;font-weight:800;color:#344054;margin-bottom:6px}
+    table{width:100%;border-collapse:separate;border-spacing:0}
+    th,td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:14px}
+    th{background:#f8fafc;color:#475467;font-size:13px;position:sticky;top:0;z-index:1}
+    tr:hover td{background:#fbfdff}
+    .app{min-height:100vh}
+    .shell{max-width:1400px;margin:0 auto;padding:24px}
+    .login-wrap{display:grid;place-items:center;min-height:100vh;padding:24px}
+    .login-card{
+      width:min(980px,100%);
+      display:grid;
+      grid-template-columns:1.1fr .9fr;
+      gap:0;
+      background:var(--panel);
+      border:1px solid rgba(255,255,255,.8);
+      border-radius:28px;
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .hero{padding:44px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:white}
+    .hero h1{font-size:34px;margin:0 0 14px}
+    .hero p{font-size:16px;opacity:.92;margin:0 0 26px}
+    .hero ul{margin:0;padding-left:20px}
+    .hero li{margin:10px 0}
+    .login-panel{padding:44px;background:white}
+    .demo-box{margin-top:18px;background:#f8fafc;border:1px solid var(--line);border-radius:16px;padding:14px;font-size:13px;color:#475467}
+    .topbar{
+      display:flex;
+      justify-content:space-between;
+      gap:16px;
+      align-items:center;
+      margin-bottom:18px;
+    }
+    .brand h1{margin:0;font-size:24px;letter-spacing:-.03em}
+    .brand p{margin:4px 0 0;color:var(--muted)}
+    .userbox{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      background:rgba(255,255,255,.72);
+      border:1px solid rgba(255,255,255,.9);
+      border-radius:16px;
+      padding:10px 12px;
+      box-shadow:0 6px 18px rgba(15,23,42,.06)
+    }
+    .avatar{
+      width:38px;height:38px;border-radius:50%;
+      display:grid;place-items:center;
+      background:#dbeafe;color:#1d4ed8;font-weight:900;
+    }
+    .layout{display:grid;grid-template-columns:250px 1fr;gap:18px}
+    .sidebar{
+      background:rgba(255,255,255,.78);
+      border:1px solid rgba(255,255,255,.9);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:12px;
+      height:max-content;
+      position:sticky;
+      top:18px;
+    }
+    .navbtn{
+      width:100%;
+      justify-content:flex-start;
+      display:flex;
+      align-items:center;
+      gap:9px;
+      margin:5px 0;
+      background:transparent;
+      color:#334155;
+    }
+    .navbtn.active{background:#eff6ff;color:#1d4ed8}
+    .main{min-width:0}
+    .card{
+      background:var(--panel);
+      border:1px solid rgba(230,234,240,.95);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:18px;
+      margin-bottom:18px;
+    }
+    .card h2{margin:0 0 12px;font-size:21px;letter-spacing:-.02em}
+    .card h3{margin:0 0 10px;font-size:17px}
+    .muted{color:var(--muted)}
+    .grid{display:grid;gap:14px}
+    .grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+    .stat{
+      background:white;
+      border:1px solid var(--line);
+      border-radius:18px;
+      padding:18px;
+      box-shadow:0 8px 20px rgba(15,23,42,.05)
+    }
+    .stat .num{font-size:30px;font-weight:900;margin-top:6px}
+    .stat .label{font-size:13px;color:var(--muted);font-weight:800}
+    .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+    .toolbar > *{width:auto}
+    .filters{display:grid;grid-template-columns:1.2fr repeat(4, minmax(130px,1fr));gap:10px;margin-bottom:12px}
+    .scroll{overflow:auto;border:1px solid var(--line);border-radius:15px;max-height:560px;background:white}
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:5px;
+      border-radius:999px;
+      padding:4px 9px;
+      font-size:12px;
+      font-weight:800;
+      white-space:nowrap;
+    }
+    .pill.blue{background:#dbeafe;color:#1e40af}
+    .pill.green{background:#dcfce7;color:#166534}
+    .pill.amber{background:#fef3c7;color:#92400e}
+    .pill.red{background:#fee2e2;color:#991b1b}
+    .pill.gray{background:#f1f5f9;color:#475569}
+    .pill.purple{background:#ede9fe;color:#5b21b6}
+    .calendar-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+    .calendar-title{font-size:22px;font-weight:900}
+    .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(112px,1fr));gap:8px}
+    .dow{
+      text-align:center;
+      color:#475467;
+      font-size:13px;
+      font-weight:900;
+      padding:8px;
+    }
+    .day{
+      min-height:126px;
+      background:white;
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:9px;
+      overflow:hidden;
+    }
+    .day.other{opacity:.35;background:#f8fafc}
+    .date-num{font-weight:900;font-size:13px;margin-bottom:7px}
+    .event{
+      border-radius:10px;
+      background:#eff6ff;
+      border-left:4px solid var(--primary);
+      padding:7px;
+      margin:5px 0;
+      font-size:12px;
+      line-height:1.3;
+    }
+    .event.green{background:#f0fdf4;border-left-color:var(--green)}
+    .event.amber{background:#fffbeb;border-left-color:var(--amber)}
+    .event.red{background:#fef2f2;border-left-color:var(--red)}
+    .event.gray{background:#f8fafc;border-left-color:var(--gray)}
+    .event strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .empty{padding:28px;text-align:center;color:var(--muted)}
+    .modal-backdrop{
+      position:fixed;inset:0;background:rgba(15,23,42,.48);
+      display:none;align-items:center;justify-content:center;
+      padding:20px;z-index:50;
+    }
+    .modal{
+      width:min(720px,100%);
+      max-height:90vh;
+      overflow:auto;
+      background:white;
+      border-radius:22px;
+      box-shadow:0 30px 80px rgba(2,6,23,.35);
+      padding:22px;
+    }
+    .toast{
+      position:fixed;
+      right:20px;
+      bottom:20px;
+      background:#0f172a;
+      color:white;
+      border-radius:14px;
+      padding:13px 16px;
+      box-shadow:0 12px 30px rgba(15,23,42,.25);
+      display:none;
+      z-index:100;
+      max-width:min(460px,calc(100vw - 40px));
+    }
+    .notice{
+      background:#fffbeb;
+      border:1px solid #fde68a;
+      color:#92400e;
+      border-radius:16px;
+      padding:13px 14px;
+      margin-bottom:14px;
+      font-size:14px;
+    }
+    .inline-actions{display:flex;gap:6px;flex-wrap:wrap}
+    .form-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .form-row.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .form-row.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .section-title{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:12px;
+      margin-bottom:12px;
+    }
+    .help{
+      font-size:13px;
+      color:var(--muted);
+      margin-top:4px;
+    }
+    .filebox{
+      border:1px dashed #93c5fd;
+      background:#eff6ff;
+      border-radius:16px;
+      padding:16px;
+    }
+    .kbd{
+      display:inline-block;
+      border:1px solid #cbd5e1;
+      background:#f8fafc;
+      border-bottom-width:2px;
+      padding:1px 6px;
+      border-radius:6px;
+      font-size:12px;
+      color:#334155;
+    }
+    @media (max-width: 980px){
+      .login-card{grid-template-columns:1fr}
+      .layout{grid-template-columns:1fr}
+      .sidebar{position:static}
+      .stats,.grid.four,.grid.three,.grid.two,.form-row,.form-row.three,.form-row.two,.filters{grid-template-columns:1fr}
+      .calendar-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .dow{display:none}
+      .topbar{flex-direction:column;align-items:flex-start}
+      .userbox{width:100%;justify-content:space-between}
+    }
+    @media (max-width: 540px){
+      .shell{padding:14px}
+      .hero,.login-panel{padding:28px}
+      .calendar-grid{grid-template-columns:1fr}
+      th,td{font-size:13px}
+    }
+    @media print{
+      .sidebar,.topbar button,.toolbar,.filters,.inline-actions,.filebox{display:none!important}
+      .layout{display:block}
+      .card{box-shadow:none;border:1px solid #ddd}
+      body{background:white}
+    }
+  </style>
+</head>
+<body>
+<div id="app" class="app"></div>
+<div id="modal" class="modal-backdrop"></div>
+<div id="toast" class="toast"></div>
+
+<script>
+const DB_KEY = "lecture_scheduler_program_v1";
+const SESSION_KEY = "lecture_scheduler_session_v1";
+
+let db = loadDb();
+let currentUser = null;
+let currentView = "dashboard";
+let calendarDate = new Date();
+let filters = { keyword:"", from:"", to:"", region:"", status:"" };
+
+function uid(prefix){
+  return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2,8);
+}
+
+function defaultDb(){
+  const l1 = uid("L"), l2 = uid("L"), l3 = uid("L");
+  return {
+    settings:{
+      approvalMode:"admin",
+      allowWaitlist:true,
+      closeWhenFull:false
+    },
+    users:[
+      {id:"admin", password:"admin123", role:"admin", name:"관리자", phone:"", email:"admin@example.com", org:"운영기관", active:true, memo:"기본 관리자"},
+      {id:"teacher1", password:"1234", role:"teacher", name:"홍길동", phone:"010-1111-2222", email:"teacher1@example.com", org:"미래채움", active:true, memo:"샘플 강사"},
+      {id:"teacher2", password:"1234", role:"teacher", name:"김영희", phone:"010-3333-4444", email:"teacher2@example.com", org:"미래채움", active:true, memo:"샘플 강사"}
+    ],
+    lectures:[
+      {id:l1,title:"AI 기초 교육",orgName:"○○초등학교",date:todayPlus(3),start:"10:00",end:"12:00",place:"컴퓨터실",region:"순천",capacity:1,status:"모집중",memo:"노트북 필요",createdAt:new Date().toISOString()},
+      {id:l2,title:"코딩 기초",orgName:"△△중학교",date:todayPlus(5),start:"14:00",end:"16:00",place:"2층 강의실",region:"여수",capacity:2,status:"모집중",memo:"",createdAt:new Date().toISOString()},
+      {id:l3,title:"로봇 체험 수업",orgName:"□□지역아동센터",date:todayPlus(8),start:"09:30",end:"11:30",place:"교육실",region:"목포",capacity:1,status:"확정",memo:"교구 지참",createdAt:new Date().toISOString()}
+    ],
+    applications:[
+      {id:uid("A"), lectureId:l3, teacherId:"teacher1", status:"확정", appliedAt:new Date().toISOString(), memo:"샘플 확정"}
+    ],
+    logs:[]
+  }
+}
+
+function todayPlus(days){
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0,10);
+}
+
+function loadDb(){
+  const raw = localStorage.getItem(DB_KEY);
+  if(!raw){
+    const fresh = defaultDb();
+    localStorage.setItem(DB_KEY, JSON.stringify(fresh));
+    return fresh;
+  }
+  try { return JSON.parse(raw); }
+  catch(e){
+    const fresh = defaultDb();
+    localStorage.setItem(DB_KEY, JSON.stringify(fresh));
+    return fresh;
+  }
+}
+
+function saveDb(){
+  localStorage.setItem(DB_KEY, JSON.stringify(db));
+}
+
+function logAction(text){
+  db.logs.unshift({id:uid("LOG"), at:new Date().toISOString(), user:currentUser ? currentUser.name : "system", text});
+  db.logs = db.logs.slice(0,300);
+  saveDb();
+}
+
+function escapeHtml(v){
+  return String(v ?? "").replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+}
+
+function formatDate(v){
+  if(!v) return "";
+  const d = new Date(v + "T00:00:00");
+  if(Number.isNaN(d.getTime())) return v;
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+function pad(n){return String(n).padStart(2,"0")}
+
+function statusPill(status){
+  const cls = {
+    "모집중":"blue", "모집마감":"gray", "확정":"green", "취소":"red", "종료":"gray",
+    "신청완료":"blue", "대기":"amber", "반려":"red", "신청취소":"gray"
+  }[status] || "gray";
+  return `<span class="pill ${cls}">${escapeHtml(status)}</span>`;
+}
+
+function toast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(()=> el.style.display = "none", 2600);
+}
+
+function setView(view){
+  currentView = view;
+  renderApp();
+}
+
+function initSession(){
+  const id = localStorage.getItem(SESSION_KEY);
+  if(id){
+    currentUser = db.users.find(u=>u.id === id && u.active) || null;
+  }
+}
+
+function login(){
+  const id = document.getElementById("loginId").value.trim();
+  const pw = document.getElementById("loginPw").value;
+  const user = db.users.find(u => u.id === id && u.password === pw && u.active);
+  if(!user){ toast("아이디 또는 비밀번호가 올바르지 않습니다."); return; }
+  currentUser = user;
+  currentView = user.role === "admin" ? "dashboard" : "available";
+  localStorage.setItem(SESSION_KEY, user.id);
+  renderApp();
+}
+
+function logout(){
+  currentUser = null;
+  localStorage.removeItem(SESSION_KEY);
+  renderApp();
+}
+
+function renderLogin(){
+  document.getElementById("app").innerHTML = `
+    <div class="login-wrap">
+      <div class="login-card">
+        <div class="hero">
+          <h1>강사 일정관리 프로그램</h1>
+          <p>강의 일정 업로드, 강사 신청, 관리자 승인, 달력 표시, 엑셀 다운로드까지 한 화면에서 관리합니다.</p>
+          <ul>
+            <li>관리자: 일정 등록·엑셀 업로드·신청 승인·다운로드</li>
+            <li>강사: 강의 조회·신청·취소·내 일정 확인</li>
+            <li>데이터는 현재 브라우저의 localStorage에 저장됩니다.</li>
+          </ul>
+        </div>
+        <div class="login-panel">
+          <h2 style="margin-top:0">로그인</h2>
+          <div class="grid">
+            <div>
+              <label>아이디</label>
+              <input id="loginId" placeholder="admin 또는 teacher1" autocomplete="username" />
+            </div>
+            <div>
+              <label>비밀번호</label>
+              <input id="loginPw" type="password" placeholder="admin123 또는 1234" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()" />
+            </div>
+            <button class="primary" onclick="login()">로그인</button>
+          </div>
+          <div class="demo-box">
+            <strong>샘플 계정</strong><br/>
+            관리자: <span class="kbd">admin</span> / <span class="kbd">admin123</span><br/>
+            강사: <span class="kbd">teacher1</span> / <span class="kbd">1234</span><br/>
+            강사: <span class="kbd">teacher2</span> / <span class="kbd">1234</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderApp(){
+  if(!currentUser){ renderLogin(); return; }
+  document.getElementById("app").innerHTML = `
+    <div class="shell">
+      <div class="topbar">
+        <div class="brand">
+          <h1>강사 일정관리 프로그램</h1>
+          <p>${currentUser.role === "admin" ? "관리자 화면" : "강사 화면"} · ${escapeHtml(currentUser.name)}님</p>
+        </div>
+        <div class="userbox">
+          <div class="avatar">${escapeHtml(currentUser.name.slice(0,1))}</div>
+          <div>
+            <strong>${escapeHtml(currentUser.name)}</strong><br/>
+            <span class="muted">${currentUser.role === "admin" ? "관리자" : "강사"} · ${escapeHtml(currentUser.id)}</span>
+          </div>
+          <button class="ghost" onclick="logout()">로그아웃</button>
+        </div>
+      </div>
+      <div class="layout">
+        <aside class="sidebar">${renderNav()}</aside>
+        <main class="main" id="main"></main>
+      </div>
+    </div>
+  `;
+  renderCurrentView();
+}
+
+function renderNav(){
+  const admin = [
+    ["dashboard","대시보드"],
+    ["lectures","강의 일정 관리"],
+    ["calendar","달력 보기"],
+    ["applications","신청 현황 관리"],
+    ["teachers","강사 관리"],
+    ["excel","엑셀 업로드·다운로드"],
+    ["settings","시스템 설정"]
+  ];
+  const teacher = [
+    ["available","신청 가능한 강의"],
+    ["calendar","달력 보기"],
+    ["myapps","내 신청 현황"],
+    ["profile","내 정보"]
+  ];
+  const list = currentUser.role === "admin" ? admin : teacher;
+  return list.map(([key,label]) => `<button class="navbtn ${currentView===key?"active":""}" onclick="setView('${key}')">${label}</button>`).join("");
+}
+
+function renderCurrentView(){
+  if(currentUser.role === "admin"){
+    if(currentView === "dashboard") return renderDashboard();
+    if(currentView === "lectures") return renderLectureAdmin();
+    if(currentView === "calendar") return renderCalendar("admin");
+    if(currentView === "applications") return renderApplicationsAdmin();
+    if(currentView === "teachers") return renderTeachers();
+    if(currentView === "excel") return renderExcel();
+    if(currentView === "settings") return renderSettings();
+    renderDashboard();
+  }else{
+    if(currentView === "available") return renderTeacherAvailable();
+    if(currentView === "calendar") return renderCalendar("teacher");
+    if(currentView === "myapps") return renderMyApplications();
+    if(currentView === "profile") return renderProfile();
+    renderTeacherAvailable();
+  }
+}
+
+function getLecture(id){ return db.lectures.find(l=>l.id===id); }
+function getUser(id){ return db.users.find(u=>u.id===id); }
+function lectureApps(lectureId){ return db.applications.filter(a=>a.lectureId === lectureId); }
+function activeApps(lectureId){ return lectureApps(lectureId).filter(a=>!["반려","신청취소"].includes(a.status)); }
+function confirmedApps(lectureId){ return lectureApps(lectureId).filter(a=>a.status === "확정"); }
+
+function renderDashboard(){
+  const total = db.lectures.length;
+  const recruiting = db.lectures.filter(l=>l.status==="모집중").length;
+  const pending = db.applications.filter(a=>a.status==="신청완료" || a.status==="대기").length;
+  const confirmed = db.applications.filter(a=>a.status==="확정").length;
+  const recentLogs = db.logs.slice(0,8).map(log=>`
+    <tr><td>${escapeHtml(new Date(log.at).toLocaleString())}</td><td>${escapeHtml(log.user)}</td><td>${escapeHtml(log.text)}</td></tr>
+  `).join("");
+  document.getElementById("main").innerHTML = `
+    <div class="stats">
+      <div class="stat"><div class="label">전체 강의</div><div class="num">${total}</div></div>
+      <div class="stat"><div class="label">모집중 강의</div><div class="num">${recruiting}</div></div>
+      <div class="stat"><div class="label">승인 대기</div><div class="num">${pending}</div></div>
+      <div class="stat"><div class="label">확정 배정</div><div class="num">${confirmed}</div></div>
+    </div>
+    <div class="card">
+      <div class="section-title">
+        <div>
+          <h2>운영 안내</h2>
+          <div class="help">이 파일은 서버 없이 브라우저에서 실행되는 HTML 시제품입니다.</div>
+        </div>
+        <button onclick="print()">화면 인쇄</button>
+      </div>
+      <div class="notice">
+        실제 운영에서는 사용자 인증, 데이터베이스, 파일 저장소, 백업, 개인정보 보호 기능을 서버에 구현해야 합니다.
+        현재 데이터는 이 브라우저에만 저장됩니다.
+      </div>
+      <div class="grid three">
+        <div class="card" style="box-shadow:none;margin:0"><h3>1. 일정 등록</h3><p class="muted">관리자가 직접 입력하거나 엑셀 파일로 일괄 등록합니다.</p></div>
+        <div class="card" style="box-shadow:none;margin:0"><h3>2. 강사 신청</h3><p class="muted">강사는 달력 또는 목록에서 원하는 강의를 선택합니다.</p></div>
+        <div class="card" style="box-shadow:none;margin:0"><h3>3. 승인·다운로드</h3><p class="muted">관리자가 확정 처리 후 엑셀로 현황을 내려받습니다.</p></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>최근 작업 이력</h2>
+      <div class="scroll">
+        <table><thead><tr><th>일시</th><th>사용자</th><th>내용</th></tr></thead><tbody>${recentLogs || `<tr><td colspan="3" class="empty">작업 이력이 없습니다.</td></tr>`}</tbody></table>
+      </div>
+    </div>
+  `;
+}
+
+function renderLectureAdmin(){
+  document.getElementById("main").innerHTML = `
+    <div class="card">
+      <h2>강의 일정 등록</h2>
+      <form onsubmit="addLecture(event)">
+        <div class="form-row">
+          <div><label>강의명 *</label><input name="title" required placeholder="예: AI 기초 교육"></div>
+          <div><label>기관명 *</label><input name="orgName" required placeholder="예: ○○초등학교"></div>
+          <div><label>강의일자 *</label><input name="date" type="date" required></div>
+          <div><label>지역</label><input name="region" placeholder="예: 순천"></div>
+        </div>
+        <div class="form-row">
+          <div><label>시작시간 *</label><input name="start" type="time" required></div>
+          <div><label>종료시간 *</label><input name="end" type="time" required></div>
+          <div><label>모집 강사 수 *</label><input name="capacity" type="number" min="1" value="1" required></div>
+          <div><label>상태</label><select name="status"><option>모집중</option><option>모집마감</option><option>확정</option><option>취소</option><option>종료</option></select></div>
+        </div>
+        <div class="form-row two">
+          <div><label>장소</label><input name="place" placeholder="예: 컴퓨터실"></div>
+          <div><label>비고</label><input name="memo" placeholder="예: 노트북 필요"></div>
+        </div>
+        <div class="toolbar" style="margin-top:12px"><button class="primary" type="submit">강의 등록</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <div class="section-title">
+        <div>
+          <h2>강의 일정 목록</h2>
+          <div class="help">수정은 현재 행의 상태 변경 및 삭제를 지원합니다. 상세 수정은 삭제 후 재등록하거나 실제 개발 시 편집 화면을 추가하면 됩니다.</div>
+        </div>
+        <button onclick="setView('excel')">엑셀 업로드로 등록</button>
+      </div>
+      ${renderFilters("admin")}
+      ${renderLectureTable("admin")}
+    </div>
+  `;
+}
+
+function renderFilters(type){
+  return `
+    <div class="filters">
+      <input id="fKeyword" placeholder="강의명, 기관명, 장소 검색" value="${escapeHtml(filters.keyword)}" oninput="filters.keyword=this.value; rerenderList('${type}')">
+      <input id="fFrom" type="date" value="${escapeHtml(filters.from)}" onchange="filters.from=this.value; rerenderList('${type}')">
+      <input id="fTo" type="date" value="${escapeHtml(filters.to)}" onchange="filters.to=this.value; rerenderList('${type}')">
+      <input id="fRegion" placeholder="지역" value="${escapeHtml(filters.region)}" oninput="filters.region=this.value; rerenderList('${type}')">
+      <select id="fStatus" onchange="filters.status=this.value; rerenderList('${type}')">
+        <option value="">상태 전체</option>
+        ${["모집중","모집마감","확정","취소","종료"].map(s=>`<option ${filters.status===s?"selected":""}>${s}</option>`).join("")}
+      </select>
+    </div>
+    <div class="toolbar">
+      <button class="small" onclick="clearFilters('${type}')">검색 초기화</button>
+      <span class="muted">검색 조건은 목록과 일부 다운로드에 활용할 수 있습니다.</span>
+    </div>
+    <div id="lectureTableWrap"></div>
+  `;
+}
+
+function rerenderList(type){
+  const wrap = document.getElementById("lectureTableWrap");
+  if(wrap) wrap.innerHTML = renderLectureTableOnly(type);
+}
+
+function clearFilters(type){
+  filters = { keyword:"", from:"", to:"", region:"", status:"" };
+  renderCurrentView();
+}
+
+function filteredLectures(){
+  return db.lectures.filter(l=>{
+    const text = `${l.title} ${l.orgName} ${l.place} ${l.memo}`.toLowerCase();
+    if(filters.keyword && !text.includes(filters.keyword.toLowerCase())) return false;
+    if(filters.from && l.date < filters.from) return false;
+    if(filters.to && l.date > filters.to) return false;
+    if(filters.region && !String(l.region || "").includes(filters.region)) return false;
+    if(filters.status && l.status !== filters.status) return false;
+    return true;
+  }).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+}
+
+function renderLectureTable(type){
+  setTimeout(()=> rerenderList(type), 0);
+  return `<div id="lectureTableWrap">${renderLectureTableOnly(type)}</div>`;
+}
+
+function renderLectureTableOnly(type){
+  const rows = filteredLectures();
+  if(!rows.length) return `<div class="empty">조회된 강의 일정이 없습니다.</div>`;
+  return `
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>강의 정보</th><th>일시</th><th>장소/지역</th><th>모집/신청</th><th>상태</th><th>처리</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(l=>{
+            const apps = activeApps(l.id);
+            const conf = confirmedApps(l.id);
+            const my = currentUser.role === "teacher" ? db.applications.find(a=>a.lectureId===l.id && a.teacherId===currentUser.id && !["반려","신청취소"].includes(a.status)) : null;
+            return `
+              <tr>
+                <td><strong>${escapeHtml(l.title)}</strong><br/><span class="muted">${escapeHtml(l.orgName)}</span><br/><small>${escapeHtml(l.memo)}</small></td>
+                <td>${formatDate(l.date)}<br/>${escapeHtml(l.start)}~${escapeHtml(l.end)}</td>
+                <td>${escapeHtml(l.place)}<br/><span class="muted">${escapeHtml(l.region)}</span></td>
+                <td>${conf.length}/${escapeHtml(l.capacity)} 확정<br/><span class="muted">${apps.length}명 신청/대기</span></td>
+                <td>${statusPill(l.status)}${my ? `<br/>${statusPill(my.status)}` : ""}</td>
+                <td>
+                  <div class="inline-actions">
+                    <button class="small" onclick="showLectureDetail('${l.id}')">상세</button>
+                    ${type==="admin" ? `
+                      <select style="width:115px;padding:6px 8px;border-radius:9px" onchange="changeLectureStatus('${l.id}',this.value)">
+                        ${["모집중","모집마감","확정","취소","종료"].map(s=>`<option ${l.status===s?"selected":""}>${s}</option>`).join("")}
+                      </select>
+                      <button class="small danger" onclick="deleteLecture('${l.id}')">삭제</button>
+                    ` : renderApplyButton(l, my)}
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderApplyButton(l, my){
+  if(my) return `<button class="small danger" onclick="cancelApplication('${my.id}')">신청 취소</button>`;
+  if(l.status !== "모집중") return `<button class="small" disabled>신청 불가</button>`;
+  return `<button class="small primary" onclick="applyLecture('${l.id}')">신청</button>`;
+}
+
+function addLecture(event){
+  event.preventDefault();
+  const fd = new FormData(event.target);
+  const l = {
+    id:uid("L"),
+    title:fd.get("title").trim(),
+    orgName:fd.get("orgName").trim(),
+    date:fd.get("date"),
+    start:fd.get("start"),
+    end:fd.get("end"),
+    place:fd.get("place").trim(),
+    region:fd.get("region").trim(),
+    capacity:Number(fd.get("capacity") || 1),
+    status:fd.get("status"),
+    memo:fd.get("memo").trim(),
+    createdAt:new Date().toISOString()
+  };
+  if(l.start >= l.end){ toast("종료시간은 시작시간보다 늦어야 합니다."); return; }
+  db.lectures.push(l);
+  saveDb();
+  logAction(`강의 등록: ${l.title}`);
+  toast("강의 일정이 등록되었습니다.");
+  event.target.reset();
+  renderLectureAdmin();
+}
+
+function changeLectureStatus(id,status){
+  const l = getLecture(id);
+  if(!l) return;
+  l.status = status;
+  saveDb();
+  logAction(`강의 상태 변경: ${l.title} → ${status}`);
+  toast("상태가 변경되었습니다.");
+  renderCurrentView();
+}
+
+function deleteLecture(id){
+  const l = getLecture(id);
+  if(!l) return;
+  if(!confirm(`'${l.title}' 강의를 삭제할까요? 관련 신청 내역도 함께 삭제됩니다.`)) return;
+  db.lectures = db.lectures.filter(x=>x.id!==id);
+  db.applications = db.applications.filter(a=>a.lectureId!==id);
+  saveDb();
+  logAction(`강의 삭제: ${l.title}`);
+  toast("삭제되었습니다.");
+  renderCurrentView();
+}
+
+function showLectureDetail(id){
+  const l = getLecture(id);
+  if(!l) return;
+  const apps = lectureApps(id).map(a=>{
+    const u = getUser(a.teacherId);
+    return `<tr><td>${escapeHtml(u?.name || a.teacherId)}</td><td>${statusPill(a.status)}</td><td>${escapeHtml(new Date(a.appliedAt).toLocaleString())}</td><td>${escapeHtml(a.memo || "")}</td></tr>`;
+  }).join("");
+  openModal(`
+    <div class="section-title">
+      <div>
+        <h2>${escapeHtml(l.title)}</h2>
+        <div class="help">${escapeHtml(l.orgName)} · ${formatDate(l.date)} ${escapeHtml(l.start)}~${escapeHtml(l.end)}</div>
+      </div>
+      <button class="ghost" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="grid two">
+      <div><label>장소</label><p>${escapeHtml(l.place || "-")}</p></div>
+      <div><label>지역</label><p>${escapeHtml(l.region || "-")}</p></div>
+      <div><label>모집 강사 수</label><p>${escapeHtml(l.capacity)}</p></div>
+      <div><label>상태</label><p>${statusPill(l.status)}</p></div>
+    </div>
+    <div><label>비고</label><p>${escapeHtml(l.memo || "-")}</p></div>
+    <h3>신청자</h3>
+    <div class="scroll" style="max-height:260px">
+      <table><thead><tr><th>강사</th><th>상태</th><th>신청일시</th><th>메모</th></tr></thead><tbody>${apps || `<tr><td colspan="4" class="empty">신청자가 없습니다.</td></tr>`}</tbody></table>
+    </div>
+  `);
+}
+
+function openModal(html){
+  const m = document.getElementById("modal");
+  m.innerHTML = `<div class="modal">${html}</div>`;
+  m.style.display = "flex";
+}
+function closeModal(){
+  const m = document.getElementById("modal");
+  m.style.display = "none";
+  m.innerHTML = "";
+}
+document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeModal(); });
+document.getElementById("modal").addEventListener("click", e=>{ if(e.target.id==="modal") closeModal(); });
+
+function renderCalendar(type){
+  const y = calendarDate.getFullYear();
+  const m = calendarDate.getMonth();
+  const first = new Date(y,m,1);
+  const startOffset = (first.getDay()+6)%7;
+  const start = new Date(y,m,1-startOffset);
+  const cells = [];
+  for(let i=0;i<42;i++){
+    const d = new Date(start);
+    d.setDate(start.getDate()+i);
+    cells.push(d);
+  }
+  const dayNames = ["월","화","수","목","금","토","일"];
+  document.getElementById("main").innerHTML = `
+    <div class="card">
+      <div class="calendar-head">
+        <button onclick="moveMonth(-1)">이전 달</button>
+        <div class="calendar-title">${y}년 ${m+1}월</div>
+        <button onclick="moveMonth(1)">다음 달</button>
+      </div>
+      <div class="calendar-grid">
+        ${dayNames.map(d=>`<div class="dow">${d}</div>`).join("")}
+        ${cells.map(d=>renderCalendarDay(d,m,type)).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function moveMonth(delta){
+  calendarDate.setMonth(calendarDate.getMonth()+delta);
+  renderCurrentView();
+}
+
+function renderCalendarDay(d,currentMonth,type){
+  const date = d.toISOString().slice(0,10);
+  let lectures = db.lectures.filter(l=>l.date===date);
+  if(type === "teacher"){
+    lectures = lectures.filter(l=>l.status !== "취소");
+  }
+  lectures.sort((a,b)=>a.start.localeCompare(b.start));
+  return `
+    <div class="day ${d.getMonth()!==currentMonth?"other":""}">
+      <div class="date-num">${d.getDate()}</div>
+      ${lectures.map(l=>{
+        const my = currentUser.role==="teacher" ? db.applications.find(a=>a.lectureId===l.id && a.teacherId===currentUser.id && !["반려","신청취소"].includes(a.status)) : null;
+        const cls = l.status==="확정" ? "green" : l.status==="취소" ? "red" : l.status==="모집마감" ? "gray" : my ? "amber" : "";
+        const label = currentUser.role==="admin"
+          ? `${confirmedApps(l.id).length}/${l.capacity} 확정`
+          : (my ? my.status : l.status);
+        return `<div class="event ${cls}" onclick="showLectureDetail('${l.id}')"><strong>${escapeHtml(l.title)}</strong>${escapeHtml(l.start)} ${escapeHtml(l.orgName)}<br/><span class="muted">${escapeHtml(label)}</span></div>`;
+      }).join("")}
+    </div>
+  `;
+}
+
+function renderTeacherAvailable(){
+  document.getElementById("main").innerHTML = `
+    <div class="card">
+      <div class="section-title">
+        <div>
+          <h2>신청 가능한 강의</h2>
+          <div class="help">같은 시간대에 이미 신청한 강의가 있으면 중복 신청이 제한됩니다.</div>
+        </div>
+        <button onclick="setView('calendar')">달력으로 보기</button>
+      </div>
+      ${renderFilters("teacher")}
+      ${renderLectureTable("teacher")}
+    </div>
+  `;
+}
+
+function timeOverlaps(aStart,aEnd,bStart,bEnd){
+  return aStart < bEnd && bStart < aEnd;
+}
+
+function teacherHasOverlap(teacherId, lecture){
+  return db.applications.some(a=>{
+    if(a.teacherId !== teacherId || ["반려","신청취소"].includes(a.status)) return false;
+    const l = getLecture(a.lectureId);
+    if(!l || l.date !== lecture.date) return false;
+    return timeOverlaps(l.start,l.end,lecture.start,lecture.end);
+  });
+}
+
+function applyLecture(lectureId){
+  const l = getLecture(lectureId);
+  if(!l) return;
+  if(l.status !== "모집중"){ toast("모집중인 강의만 신청할 수 있습니다."); return; }
+  if(db.applications.some(a=>a.lectureId===lectureId && a.teacherId===currentUser.id && !["반려","신청취소"].includes(a.status))){
+    toast("이미 신청한 강의입니다."); return;
+  }
+  if(teacherHasOverlap(currentUser.id, l)){
+    toast("같은 시간대에 이미 신청한 강의가 있어 신청할 수 없습니다."); return;
+  }
+  const activeCount = activeApps(lectureId).length;
+  let status = "신청완료";
+  if(db.settings.approvalMode === "auto") status = activeCount < l.capacity ? "확정" : "대기";
+  else status = activeCount < l.capacity ? "신청완료" : "대기";
+
+  if(activeCount >= l.capacity && !db.settings.allowWaitlist){
+    toast("모집 인원이 마감되었습니다."); return;
+  }
+  const app = {id:uid("A"), lectureId, teacherId:currentUser.id, status, appliedAt:new Date().toISOString(), memo:""};
+  db.applications.push(app);
+  if(db.settings.closeWhenFull && activeApps(lectureId).length >= l.capacity) l.status = "모집마감";
+  saveDb();
+  logAction(`강의 신청: ${l.title} / ${currentUser.name}`);
+  toast(status === "대기" ? "정원이 차서 대기 상태로 신청되었습니다." : "강의 신청이 완료되었습니다.");
+  renderCurrentView();
+}
+
+function cancelApplication(appId){
+  const app = db.applications.find(a=>a.id===appId);
+  if(!app) return;
+  if(app.status === "확정" && !confirm("확정된 신청입니다. 취소 처리할까요?")) return;
+  app.status = "신청취소";
+  app.canceledAt = new Date().toISOString();
+  saveDb();
+  const l = getLecture(app.lectureId);
+  logAction(`신청 취소: ${l?.title || app.lectureId} / ${currentUser.name}`);
+  toast("신청이 취소되었습니다.");
+  renderCurrentView();
+}
+
+function renderMyApplications(){
+  const rows = db.applications
+    .filter(a=>a.teacherId===currentUser.id)
+    .map(a=>({...a, lecture:getLecture(a.lectureId)}))
+    .filter(x=>x.lecture)
+    .sort((a,b)=>(b.appliedAt).localeCompare(a.appliedAt));
+
+  document.getElementById("main").innerHTML = `
+    <div class="card">
+      <div class="section-title">
+        <div>
+          <h2>내 신청 현황</h2>
+          <div class="help">본인이 신청한 강의와 승인 상태를 확인합니다.</div>
+        </div>
+        <button onclick="exportMySchedule()">내 일정 다운로드</button>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>강의</th><th>일시</th><th>장소</th><th>상태</th><th>처리</th></tr></thead>
+          <tbody>
+            ${rows.map(x=>`
+              <tr>
+                <td><strong>${escapeHtml(x.lecture.title)}</strong><br/><span class="muted">${escapeHtml(x.lecture.orgName)}</span></td>
+                <td>${formatDate(x.lecture.date)}<br/>${escapeHtml(x.lecture.start)}~${escapeHtml(x.lecture.end)}</td>
+                <td>${escapeHtml(x.lecture.place)}<br/><span class="muted">${escapeHtml(x.lecture.region)}</span></td>
+                <td>${statusPill(x.status)}</td>
+                <td>${!["반려","신청취소"].includes(x.status) ? `<button class="small danger" onclick="cancelApplication('${x.id}')">취소</button>` : ""}</td>
+              </tr>
+            `).join("") || `<tr><td colspan="5" class="empty">신청 내역이 없습니다.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderApplicationsAdmin(){
+  const rows = db.applications.map(a=>({app:a, lecture:getLecture(a.lectureId), user:getUser(a.teacherId)})).filter(x=>x.lecture && x.user);
+  rows.sort((a,b)=>(a.lecture.date+a.lecture.start).localeCompare(b.lecture.date+b.lecture.start));
+  document.getElementById("main").innerHTML = `
+    <div class="card">
+      <div class="section-title">
+        <div>
+          <h2>신청 현황 관리</h2>
+          <div class="help">강사 신청을 승인하거나 반려합니다. 확정 인원이 모집 강사 수를 초과할 수 없습니다.</div>
+        </div>
+        <button onclick="exportApplications()">신청 현황 다운로드</button>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>강의</th><th>일시</th><th>강사</th><th>신청 상태</th><th>정원</th><th>처리</th></tr></thead>
+          <tbody>
+          ${rows.map(x=>`
+            <tr>
+              <td><strong>${escapeHtml(x.lecture.title)}</strong><br/><span class="muted">${escapeHtml(x.lecture.orgName)}</span></td>
+              <td>${formatDate(x.lecture.date)}<br/>${escapeHtml(x.lecture.start)}~${escapeHtml(x.lecture.end)}</td>
+              <td>${escapeHtml(x.user.name)}<br/><span class="muted">${escapeHtml(x.user.phone || x.user.email || "")}</span></td>
+              <td>${statusPill(x.app.status)}</td>
+              <td>${confirmedApps(x.lecture.id).length}/${escapeHtml(x.lecture.capacity)}</td>
+              <td>
+                <div class="inline-actions">
+                  <button class="small success" onclick="approveApp('${x.app.id}')" ${x.app.status==="확정"?"disabled":""}>확정</button>
+                  <button class="small danger" onclick="rejectApp('${x.app.id}')" ${["반려","신청취소"].includes(x.app.status)?"disabled":""}>반려</button>
+                </div>
+              </td>
+            </tr>
+          `).join("") || `<tr><td colspan="6" class="empty">신청 내역이 없습니다.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function approveApp(appId){
+  const app = db.applications.find(a=>a.id===appId);
+  if(!app) return;
+  const l = getLecture(app.lectureId);
+  const u = getUser(app.teacherId);
+  if(!l || !u) return;
+  const conf = confirmedApps(l.id).filter(a=>a.id!==app.id).length;
+  if(conf >= l.capacity){ toast("모집 강사 수를 초과하여 확정할 수 없습니다."); return; }
+  if(teacherHasOverlapExcept(u.id, l, app.id)){
+    toast("해당 강사는 같은 시간대에 다른 강의가 있습니다."); return;
+  }
+  app.status = "확정";
+  app.approvedAt = new Date().toISOString();
+  if(confirmedApps(l.id).length >= l.capacity && db.settings.closeWhenFull) l.status = "모집마감";
+  saveDb();
+  logAction(`신청 확정: ${l.title} / ${u.name}`);
+  toast("확정 처리되었습니다.");
+  renderApplicationsAdmin();
+}
+
+function teacherHasOverlapExcept(teacherId, lecture, exceptAppId){
+  return db.applications.some(a=>{
+    if(a.id === exceptAppId) return false;
+    if(a.teacherId !== teacherId || ["반려","신청취소"].includes(a.status)) return false;
+    const l = getLecture(a.lectureId);
+    if(!l || l.date !== lecture.date) return false;
+    return timeOverlaps(l.start,l.end,lecture.start,lecture.end);
+  });
+}
+
+function rejectApp(appId){
+  const app = db.applications.find(a=>a.id===appId);
+  if(!app) return;
+  app.status = "반려";
+  app.rejectedAt = new Date().toISOString();
+  saveDb();
+  const l = getLecture(app.lectureId), u = getUser(app.teacherId);
+  logAction(`신청 반려: ${l?.title || app.lectureId} / ${u?.name || app.teacherId}`);
+  toast("반려 처리되었습니다.");
+  renderApplicationsAdmin();
+}
+
+function renderTeachers(){
+  const teachers = db.users.filter(u=>u.role==="teacher").sort((a,b)=>a.name.localeCompare(b.name));
+  document.getElementById("main").innerHTML = `
+    <div class="card">
+      <h2>강사 등록</h2>
+      <form onsubmit="addTeacher(event)">
+        <div class="form-row">
+          <div><label>아이디 *</label><input name="id" required placeholder="예: teacher3"></div>
+          <div><label>비밀번호 *</label><input name="password" required value="1234"></div>
+          <div><label>이름 *</label><input name="name" required></div>
+          <div><label>소속</label><input name="org" placeholder="예: 미래채움"></div>
+        </div>
+        <div class="form-row three">
+          <div><label>연락처</label><input name="phone" placeholder="010-0000-0000"></div>
+          <div><label>이메일</label><input name="email" type="email"></div>
+          <div><label>비고</label><input name="memo"></div>
+        </div>
+        <div class="toolbar" style="margin-top:12px"><button class="primary" type="submit">강사 등록</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <div class="section-title">
+        <div>
+          <h2>강사 목록</h2>
+          <div class="help">계정을 비활성화하면 해당 강사는 로그인할 수 없습니다.</div>
+        </div>
+        <button onclick="exportTeachers()">강사 목록 다운로드</button>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>이름</th><th>아이디</th><th>연락처</th><th>이메일</th><th>소속</th><th>상태</th><th>처리</th></tr></thead>
+          <tbody>
+            ${teachers.map(u=>`
+              <tr>
+                <td><strong>${escapeHtml(u.name)}</strong><br/><span class="muted">${escapeHtml(u.memo || "")}</span></td>
+                <td>${escapeHtml(u.id)}</td>
+                <td>${escapeHtml(u.phone || "")}</td>
+                <td>${escapeHtml(u.email || "")}</td>
+                <td>${escapeHtml(u.org || "")}</td>
+                <td>${u.active ? statusPill("활동중").replace("gray","green") : statusPill("비활성")}</td>
+                <td>
+                  <div class="inline-actions">
+                    <button class="small" onclick="resetTeacherPw('${u.id}')">비번 초기화</button>
+                    <button class="small ${u.active?"danger":"success"}" onclick="toggleTeacher('${u.id}')">${u.active?"비활성":"활성"}</button>
+                  </div>
+                </td>
+              </tr>
+            `).join("") || `<tr><td colspan="7" class="empty">등록된 강사가 없습니다.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function addTeacher(event){
+  event.preventDefault();
+  const fd = new FormData(event.target);
+  const id = fd.get("id").trim();
+  if(db.users.some(u=>u.id===id)){ toast("이미 사용 중인 아이디입니다."); return; }
+  const user = {
+    id, password:fd.get("password"), role:"teacher", name:fd.get("name").trim(),
+    phone:fd.get("phone").trim(), email:fd.get("email").trim(), org:fd.get("org").trim(),
+    active:true, memo:fd.get("memo").trim()
+  };
+  db.users.push(user);
+  saveDb();
+  logAction(`강사 등록: ${user.name}`);
+  toast("강사가 등록되었습니다.");
+  renderTeachers();
+}
+
+function resetTeacherPw(id){
+  const u = getUser(id);
+  if(!u) return;
+  u.password = "1234";
+  saveDb();
+  logAction(`강사 비밀번호 초기화: ${u.name}`);
+  toast("비밀번호가 1234로 초기화되었습니다.");
+}
+
+function toggleTeacher(id){
+  const u = getUser(id);
+  if(!u) return;
+  u.active = !u.active;
+  saveDb();
+  logAction(`강사 계정 ${u.active ? "활성" : "비활성"}: ${u.name}`);
+  renderTeachers();
+}
+
+function renderExcel(){
+  document.getElementById("main").innerHTML = `
+    <div class="card">
+      <h2>엑셀 업로드</h2>
+      <div class="notice">
+        .xlsx 업로드·다운로드는 인터넷 연결 상태에서 SheetJS 라이브러리를 불러오면 동작합니다.
+        라이브러리를 불러오지 못한 경우 CSV 방식으로 대체됩니다.
+      </div>
+      <div class="filebox">
+        <div class="grid two">
+          <div>
+            <label>강의 일정 엑셀/CSV 업로드</label>
+            <input type="file" id="uploadFile" accept=".xlsx,.xls,.csv" />
+            <div class="help">필수 열: 강의명, 기관명, 강의일자, 시작시간, 종료시간, 모집강사수</div>
+          </div>
+          <div style="display:flex;align-items:end;gap:10px;flex-wrap:wrap">
+            <button class="primary" onclick="uploadScheduleFile()">업로드 실행</button>
+            <button onclick="downloadTemplate()">업로드 양식 다운로드</button>
+          </div>
+        </div>
+      </div>
+      <div id="uploadResult" style="margin-top:14px"></div>
+    </div>
+    <div class="card">
+      <h2>엑셀 다운로드</h2>
+      <div class="grid three">
+        <button onclick="exportLectures('all')">전체 강의 일정 다운로드</button>
+        <button onclick="exportLectures('confirmed')">확정 일정 다운로드</button>
+        <button onclick="exportApplications()">신청 현황 다운로드</button>
+      </div>
+      <div class="help" style="margin-top:12px">다운로드 파일에는 한글 깨짐 방지를 위한 UTF-8 BOM 또는 XLSX 형식이 적용됩니다.</div>
+    </div>
+    <div class="card">
+      <div class="section-title">
+        <div>
+          <h2>데이터 관리</h2>
+          <div class="help">시제품 테스트용 기능입니다.</div>
+        </div>
+      </div>
+      <div class="inline-actions">
+        <button onclick="backupJson()">전체 데이터 JSON 백업</button>
+        <button class="danger" onclick="resetAllData()">샘플 데이터로 초기화</button>
+      </div>
+    </div>
+  `;
+}
+
+function normalizeHeader(k){
+  return String(k || "").replace(/\s/g,"").replace(/[()]/g,"").trim();
+}
+function val(row, names){
+  const keys = Object.keys(row);
+  for(const n of names){
+    const wanted = normalizeHeader(n);
+    const found = keys.find(k=>normalizeHeader(k)===wanted);
+    if(found !== undefined) return row[found];
+  }
+  return "";
+}
+function parseDateValue(v){
+  if(!v) return "";
+  let s = String(v).trim();
+  if(/^\d{4}-\d{1,2}-\d{1,2}/.test(s)){
+    const [y,m,d] = s.split(/[T\s-]/);
+    return `${y}-${pad(m)}-${pad(d)}`;
+  }
+  if(/^\d{4}\.\d{1,2}\.\d{1,2}/.test(s)){
+    const [y,m,d] = s.split(".");
+    return `${y}-${pad(m)}-${pad(d)}`;
+  }
+  if(/^\d{4}\/\d{1,2}\/\d{1,2}/.test(s)){
+    const [y,m,d] = s.split("/");
+    return `${y}-${pad(m)}-${pad(d)}`;
+  }
+  const d = new Date(s);
+  if(!Number.isNaN(d.getTime())) return d.toISOString().slice(0,10);
+  return s;
+}
+function parseTimeValue(v){
+  if(!v) return "";
+  let s = String(v).trim();
+  const m = s.match(/(\d{1,2}):(\d{2})/);
+  if(m) return `${pad(m[1])}:${m[2]}`;
+  const h = s.match(/^(\d{1,2})시/);
+  if(h) return `${pad(h[1])}:00`;
+  return s;
+}
+
+function uploadScheduleFile(){
+  const file = document.getElementById("uploadFile").files[0];
+  if(!file){ toast("업로드할 파일을 선택해주세요."); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      let rows = [];
+      if(file.name.toLowerCase().endsWith(".csv") || typeof XLSX === "undefined"){
+        const text = e.target.result;
+        rows = csvToObjects(text);
+      }else{
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, {type:"array", cellDates:false});
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        rows = XLSX.utils.sheet_to_json(ws, {defval:"", raw:false});
+      }
+      const result = importLectureRows(rows);
+      document.getElementById("uploadResult").innerHTML = renderUploadResult(result);
+      saveDb();
+      logAction(`엑셀 업로드: 성공 ${result.success}건, 실패 ${result.errors.length}건`);
+      toast(`업로드 완료: 성공 ${result.success}건, 실패 ${result.errors.length}건`);
+    }catch(err){
+      console.error(err);
+      toast("파일 처리 중 오류가 발생했습니다.");
+    }
+  };
+  if(file.name.toLowerCase().endsWith(".csv") || typeof XLSX === "undefined") reader.readAsText(file, "utf-8");
+  else reader.readAsArrayBuffer(file);
+}
+
+function importLectureRows(rows){
+  const errors = [];
+  let success = 0;
+  rows.forEach((row, idx)=>{
+    const item = {
+      title:String(val(row,["강의명","강의 제목","제목"])).trim(),
+      orgName:String(val(row,["기관명","교육기관","교육기관/학교명","학교명"])).trim(),
+      date:parseDateValue(val(row,["강의일자","일자","날짜"])),
+      start:parseTimeValue(val(row,["시작시간","시작"])),
+      end:parseTimeValue(val(row,["종료시간","종료"])),
+      place:String(val(row,["장소","강의장소"])).trim(),
+      region:String(val(row,["지역","시군구"])).trim(),
+      capacity:Number(val(row,["모집강사수","모집 강사 수","강사수","정원"]) || 1),
+      memo:String(val(row,["비고","메모"])).trim()
+    };
+    const missing = [];
+    ["title","orgName","date","start","end"].forEach(k=>{ if(!item[k]) missing.push(k); });
+    if(!item.capacity || item.capacity < 1) missing.push("capacity");
+    if(item.start && item.end && item.start >= item.end) missing.push("time");
+    if(missing.length){
+      errors.push({row:idx+2, reason:`필수값/시간 오류: ${missing.join(", ")}`, data:row});
+      return;
+    }
+    const duplicate = db.lectures.some(l => l.title===item.title && l.orgName===item.orgName && l.date===item.date && l.start===item.start);
+    if(duplicate){
+      errors.push({row:idx+2, reason:"중복 일정", data:row});
+      return;
+    }
+    db.lectures.push({...item, id:uid("L"), status:"모집중", createdAt:new Date().toISOString()});
+    success++;
+  });
+  return {success, errors};
+}
+
+function renderUploadResult(result){
+  if(!result) return "";
+  return `
+    <div class="card" style="box-shadow:none;margin:0">
+      <h3>업로드 결과</h3>
+      <p>성공 ${result.success}건 / 실패 ${result.errors.length}건</p>
+      ${result.errors.length ? `
+        <div class="scroll" style="max-height:260px">
+          <table><thead><tr><th>행</th><th>오류 사유</th></tr></thead><tbody>
+          ${result.errors.map(e=>`<tr><td>${e.row}</td><td>${escapeHtml(e.reason)}</td></tr>`).join("")}
+          </tbody></table>
+        </div>
+      ` : ""}
+    </div>
+  `;
+}
+
+function csvToObjects(text){
+  const rows = parseCsv(text);
+  if(!rows.length) return [];
+  const headers = rows[0].map(h=>h.trim().replace(/^\ufeff/,""));
+  return rows.slice(1).filter(r=>r.some(c=>String(c).trim())).map(r=>{
+    const obj = {};
+    headers.forEach((h,i)=> obj[h] = r[i] ?? "");
+    return obj;
+  });
+}
+
+function parseCsv(text){
+  const rows = [];
+  let row = [], cell = "", q = false;
+  for(let i=0;i<text.length;i++){
+    const c = text[i], n = text[i+1];
+    if(c === '"' && q && n === '"'){ cell += '"'; i++; }
+    else if(c === '"'){ q = !q; }
+    else if(c === "," && !q){ row.push(cell); cell = ""; }
+    else if((c === "\n" || c === "\r") && !q){
+      if(c === "\r" && n === "\n") i++;
+      row.push(cell); rows.push(row); row = []; cell = "";
+    }else cell += c;
+  }
+  row.push(cell); rows.push(row);
+  return rows;
+}
+
+function downloadTemplate(){
+  const rows = [
+    {"강의명":"AI 기초 교육","기관명":"○○초등학교","강의일자":todayPlus(10),"시작시간":"10:00","종료시간":"12:00","장소":"컴퓨터실","지역":"순천","모집강사수":1,"비고":"노트북 필요"},
+    {"강의명":"코딩 기초","기관명":"△△중학교","강의일자":todayPlus(12),"시작시간":"14:00","종료시간":"16:00","장소":"2층 강의실","지역":"여수","모집강사수":2,"비고":""}
+  ];
+  downloadRows(rows, "강의일정_업로드_양식");
+}
+
+function exportRowsForLectures(mode){
+  let lectures = [...db.lectures];
+  if(mode === "confirmed"){
+    const ids = new Set(db.applications.filter(a=>a.status==="확정").map(a=>a.lectureId));
+    lectures = lectures.filter(l=>ids.has(l.id));
+  }
+  return lectures.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).map(l=>{
+    const apps = lectureApps(l.id).filter(a=>!["반려","신청취소"].includes(a.status)).map(a=>getUser(a.teacherId)?.name || a.teacherId).join(", ");
+    const conf = confirmedApps(l.id).map(a=>getUser(a.teacherId)?.name || a.teacherId).join(", ");
+    return {
+      "강의명":l.title,
+      "기관명":l.orgName,
+      "강의일자":l.date,
+      "시작시간":l.start,
+      "종료시간":l.end,
+      "장소":l.place,
+      "지역":l.region,
+      "모집강사수":l.capacity,
+      "신청강사":apps,
+      "확정강사":conf,
+      "상태":l.status,
+      "비고":l.memo
+    };
+  });
+}
+function exportLectures(mode){
+  const rows = exportRowsForLectures(mode);
+  downloadRows(rows, mode==="confirmed" ? "확정_강의일정" : "전체_강의일정");
+}
+function exportApplications(){
+  const rows = db.applications.map(a=>{
+    const l = getLecture(a.lectureId), u = getUser(a.teacherId);
+    return {
+      "강의명":l?.title || "",
+      "기관명":l?.orgName || "",
+      "강의일자":l?.date || "",
+      "시작시간":l?.start || "",
+      "종료시간":l?.end || "",
+      "장소":l?.place || "",
+      "지역":l?.region || "",
+      "강사명":u?.name || a.teacherId,
+      "연락처":u?.phone || "",
+      "이메일":u?.email || "",
+      "신청상태":a.status,
+      "신청일시":a.appliedAt || "",
+      "비고":a.memo || ""
+    };
+  }).sort((a,b)=>(a["강의일자"]+a["시작시간"]).localeCompare(b["강의일자"]+b["시작시간"]));
+  downloadRows(rows, "강사_신청현황");
+}
+function exportTeachers(){
+  const rows = db.users.filter(u=>u.role==="teacher").map(u=>({
+    "아이디":u.id, "이름":u.name, "연락처":u.phone, "이메일":u.email, "소속":u.org, "상태":u.active?"활동중":"비활성", "비고":u.memo
+  }));
+  downloadRows(rows, "강사_목록");
+}
+function exportMySchedule(){
+  const rows = db.applications.filter(a=>a.teacherId===currentUser.id).map(a=>{
+    const l = getLecture(a.lectureId);
+    return {"강의명":l?.title||"","기관명":l?.orgName||"","강의일자":l?.date||"","시작시간":l?.start||"","종료시간":l?.end||"","장소":l?.place||"","지역":l?.region||"","신청상태":a.status};
+  });
+  downloadRows(rows, `${currentUser.name}_신청일정`);
+}
+
+function downloadRows(rows, baseName){
+  if(!rows.length){ toast("다운로드할 데이터가 없습니다."); return; }
+  const filename = `${baseName}_${new Date().toISOString().slice(0,10)}`;
+  if(typeof XLSX !== "undefined"){
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "데이터");
+    XLSX.writeFile(wb, `${filename}.xlsx`);
+  }else{
+    const csv = objectsToCsv(rows);
+    downloadBlob("\ufeff" + csv, `${filename}.csv`, "text/csv;charset=utf-8");
+  }
+  toast("다운로드를 시작합니다.");
+}
+
+function objectsToCsv(rows){
+  const headers = Object.keys(rows[0]);
+  const esc = v => `"${String(v ?? "").replace(/"/g,'""')}"`;
+  return [headers.map(esc).join(","), ...rows.map(r=>headers.map(h=>esc(r[h])).join(","))].join("\n");
+}
+function downloadBlob(content, filename, type){
+  const blob = new Blob([content], {type});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+
+function backupJson(){
+  downloadBlob(JSON.stringify(db,null,2), `강사일정관리_백업_${new Date().toISOString().slice(0,10)}.json`, "application/json");
+}
+function resetAllData(){
+  if(!confirm("모든 데이터를 삭제하고 샘플 데이터로 초기화할까요?")) return;
+  db = defaultDb();
+  saveDb();
+  currentUser = db.users.find(u=>u.id==="admin");
+  localStorage.setItem(SESSION_KEY, "admin");
+  currentView = "dashboard";
+  toast("초기화되었습니다.");
+  renderApp();
+}
+
+function renderSettings(){
+  document.getElementById("main").innerHTML = `
+    <div class="card">
+      <h2>시스템 설정</h2>
+      <div class="grid">
+        <div>
+          <label>신청 처리 방식</label>
+          <select id="approvalMode" onchange="db.settings.approvalMode=this.value; saveDb(); toast('설정이 저장되었습니다.')">
+            <option value="admin" ${db.settings.approvalMode==="admin"?"selected":""}>관리자 승인 방식</option>
+            <option value="auto" ${db.settings.approvalMode==="auto"?"selected":""}>선착순 자동 확정 방식</option>
+          </select>
+        </div>
+        <div>
+          <label>정원 초과 시 대기자 허용</label>
+          <select id="allowWaitlist" onchange="db.settings.allowWaitlist=this.value==='true'; saveDb(); toast('설정이 저장되었습니다.')">
+            <option value="true" ${db.settings.allowWaitlist?"selected":""}>허용</option>
+            <option value="false" ${!db.settings.allowWaitlist?"selected":""}>미허용</option>
+          </select>
+        </div>
+        <div>
+          <label>정원 충족 시 자동 모집마감</label>
+          <select id="closeWhenFull" onchange="db.settings.closeWhenFull=this.value==='true'; saveDb(); toast('설정이 저장되었습니다.')">
+            <option value="false" ${!db.settings.closeWhenFull?"selected":""}>사용 안 함</option>
+            <option value="true" ${db.settings.closeWhenFull?"selected":""}>사용</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>실제 구축 시 추가 필요 항목</h2>
+      <table>
+        <tbody>
+          <tr><th>서버 DB</th><td>현재 localStorage 저장 방식을 MySQL, PostgreSQL 등 DB로 전환</td></tr>
+          <tr><th>인증 보안</th><td>비밀번호 암호화, 세션 만료, 관리자 권한 분리</td></tr>
+          <tr><th>알림</th><td>이메일, 문자, 카카오 알림톡 연동</td></tr>
+          <tr><th>이력 관리</th><td>수정 전/후 데이터와 처리자 기록</td></tr>
+          <tr><th>백업</th><td>정기 백업 및 복구 정책 적용</td></tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderProfile(){
+  document.getElementById("main").innerHTML = `
+    <div class="card">
+      <h2>내 정보</h2>
+      <div class="grid two">
+        <div><label>아이디</label><input value="${escapeHtml(currentUser.id)}" disabled></div>
+        <div><label>이름</label><input value="${escapeHtml(currentUser.name)}" disabled></div>
+        <div><label>연락처</label><input id="myPhone" value="${escapeHtml(currentUser.phone || "")}"></div>
+        <div><label>이메일</label><input id="myEmail" value="${escapeHtml(currentUser.email || "")}"></div>
+        <div><label>소속</label><input id="myOrg" value="${escapeHtml(currentUser.org || "")}"></div>
+        <div><label>새 비밀번호</label><input id="myPw" type="password" placeholder="변경할 때만 입력"></div>
+      </div>
+      <div class="toolbar" style="margin-top:12px"><button class="primary" onclick="saveProfile()">저장</button></div>
+    </div>
+  `;
+}
+
+function saveProfile(){
+  const u = getUser(currentUser.id);
+  if(!u) return;
+  u.phone = document.getElementById("myPhone").value.trim();
+  u.email = document.getElementById("myEmail").value.trim();
+  u.org = document.getElementById("myOrg").value.trim();
+  const pw = document.getElementById("myPw").value;
+  if(pw) u.password = pw;
+  currentUser = u;
+  saveDb();
+  toast("내 정보가 저장되었습니다.");
+  renderProfile();
+}
+
+window.addEventListener("load", ()=>{
+  initSession();
+  renderApp();
+});
+</script>
+</body>
+</html>
